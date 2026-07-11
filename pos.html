@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>카메라 바코드 POS</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #222;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      background: #1f6feb;
+      color: white;
+      padding: 22px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 32px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      opacity: 0.9;
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+    }
+
+    .panel h2 {
+      margin-top: 0;
+    }
+
+    .scanner-box {
+      background: #eef5ff;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 460px;
+      min-height: 260px;
+      margin: 0 auto 12px;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #111827;
+    }
+
+    .scanner-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .scanner-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+    }
+
+    .start-btn {
+      background: #1f6feb;
+    }
+
+    .stop-btn {
+      background: #ef4444;
+    }
+
+    .scan-status {
+      margin-top: 10px;
+      background: white;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 14px;
+      color: #444;
+      line-height: 1.5;
+    }
+
+    .products {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .product {
+      border: none;
+      border-radius: 18px;
+      background: #f7f9ff;
+      padding: 16px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: 0.15s;
+      min-height: 140px;
+      position: relative;
+    }
+
+    .product:hover {
+      transform: translateY(-3px);
+      background: #eaf1ff;
+    }
+
+    .emoji {
+      font-size: 34px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .name {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .price {
+      color: #1f6feb;
+      font-weight: bold;
+      display: block;
+    }
+
+    .barcode {
+      display: block;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #777;
+    }
+
+    .delete-product {
+      position: absolute;
+      right: 8px;
+      top: 8px;
+      border: none;
+      background: #ef4444;
+      color: white;
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .cart-list {
+      min-height: 260px;
+      border: 2px dashed #d8e1f2;
+      border-radius: 16px;
+      padding: 10px;
+      margin-bottom: 16px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #888;
+      padding: 80px 0;
+    }
+
+    .cart-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid #eee;
+      padding: 10px 4px;
+    }
+
+    .cart-item:last-child {
+      border-bottom: none;
+    }
+
+    .cart-name {
+      font-weight: bold;
+    }
+
+    .cart-detail {
+      font-size: 14px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .qty-buttons {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .small-btn {
+      border: none;
+      background: #e8eefc;
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .total-box {
+      background: #111827;
+      color: white;
+      border-radius: 16px;
+      padding: 18px;
+      text-align: right;
+      margin-bottom: 12px;
+    }
+
+    .total-label {
+      font-size: 16px;
+      opacity: 0.8;
+    }
+
+    .total-price {
+      font-size: 34px;
+      font-weight: bold;
+      margin-top: 6px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+    }
+
+    .cash {
+      background: #22c55e;
+    }
+
+    .card {
+      background: #6366f1;
+    }
+
+    .clear {
+      background: #ef4444;
+    }
+
+    .voice {
+      background: #f59e0b;
+    }
+
+    .voice-status {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #fff7e6;
+      color: #7a4b00;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-bg.show {
+      display: flex;
+    }
+
+    .payment-box {
+      width: 360px;
+      background: white;
+      border-radius: 24px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .payment-icon {
+      font-size: 54px;
+      margin-bottom: 12px;
+    }
+
+    .payment-title {
+      font-size: 26px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .payment-text {
+      color: #555;
+      font-size: 16px;
+      margin-bottom: 18px;
+    }
+
+    .countdown {
+      font-size: 46px;
+      font-weight: bold;
+      color: #1f6feb;
+    }
+
+    .receipt {
+      width: 380px;
+      max-width: 100%;
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .receipt h2 {
+      text-align: center;
+      margin: 0 0 8px;
+    }
+
+    .sub {
+      text-align: center;
+      color: #666;
+      font-size: 13px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .receipt-line {
+      border-top: 1px dashed #aaa;
+      margin: 14px 0;
+    }
+
+    .receipt-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      margin: 8px 0;
+    }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 22px;
+      font-weight: bold;
+      margin-top: 12px;
+    }
+
+    .receipt-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .receipt-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .print-btn {
+      background: #1f6feb;
+      color: white;
+    }
+
+    .close-btn {
+      background: #111827;
+      color: white;
+    }
+
+    .register-modal {
+      width: 420px;
+      max-width: 100%;
+      background: white;
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .register-modal h2 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    .form-row {
+      margin-bottom: 12px;
+    }
+
+    .form-row label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .form-row input {
+      width: 100%;
+      border: 2px solid #d9e2f2;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .form-row input:focus {
+      border-color: #1f6feb;
+    }
+
+    .hint {
+      background: #f7f9ff;
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #555;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .modal-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .modal-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .save-btn {
+      background: #22c55e;
+      color: white;
+    }
+
+    .cancel-btn {
+      background: #111827;
+      color: white;
+    }
+
+    @media (max-width: 850px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+
+      .products {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .products {
+        grid-template-columns: 1fr;
+      }
+
+      .scanner-buttons {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1>🛒 카메라 바코드 POS</h1>
+      <p>카메라로 바코드를 비추면 상품이 자동으로 담겨요.</p>
+    </header>
+
+    <div class="main">
+      <section class="panel">
+        <h2>카메라 바코드 스캔</h2>
+
+        <div class="scanner-box">
+          <div id="reader"></div>
+
+          <div class="scanner-buttons">
+            <button class="scanner-btn start-btn" onclick="startCameraScan()">카메라 스캔 시작</button>
+            <button class="scanner-btn stop-btn" onclick="stopCameraScan()">스캔 중지</button>
+          </div>
+
+          <div class="scan-status" id="scanStatus">
+            카메라 스캔 시작을 누른 뒤, 바코드를 화면 중앙에 비춰주세요.
+          </div>
+        </div>
+
+        <h2>등록된 상품</h2>
+        <div class="products" id="products"></div>
+      </section>
+
+      <section class="panel">
+        <h2>계산 내역</h2>
+
+        <div class="cart-list" id="cartList">
+          <div class="empty">상품을 스캔해 주세요</div>
+        </div>
+
+        <div class="total-box">
+          <div class="total-label">총 결제 금액</div>
+          <div class="total-price" id="totalPrice">0원</div>
+        </div>
+
+        <div class="actions">
+          <button class="action-btn cash" onclick="checkout('현금')">현금 계산</button>
+          <button class="action-btn card" onclick="checkout('카드')">카드 계산</button>
+          <button class="action-btn clear" onclick="clearCart()">초기화</button>
+          <button class="action-btn voice" onclick="testVoice()">음성 테스트</button>
+        </div>
+
+        <div class="voice-status" id="voiceStatus">
+          음성 안내: 켜짐<br>
+          카드 결제는 “카드를 넣어주세요” 안내 후 3초 뒤 완료됩니다.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="paymentModal">
+    <div class="payment-box">
+      <div class="payment-icon">💳</div>
+      <div class="payment-title" id="paymentTitle">카드를 넣어주세요</div>
+      <div class="payment-text" id="paymentText">결제 승인 중입니다.</div>
+      <div class="countdown" id="countdown">3</div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="receiptModal">
+    <div class="receipt" id="receiptArea">
+      <h2>🧾 영수증</h2>
+      <div class="sub" id="receiptInfo"></div>
+
+      <div class="receipt-line"></div>
+
+      <div id="receiptItems"></div>
+
+      <div class="receipt-line"></div>
+
+      <div class="receipt-total">
+        <span>합계</span>
+        <span id="receiptTotal">0원</span>
+      </div>
+
+      <div class="receipt-line"></div>
+
+      <div class="sub" id="receiptMessage">
+        결제가 완료되었습니다. 감사합니다.
+      </div>
+
+      <div class="receipt-buttons">
+        <button class="receipt-btn print-btn" onclick="printReceipt()">영수증 인쇄</button>
+        <button class="receipt-btn close-btn" onclick="closeReceipt()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="registerModal">
+    <div class="register-modal">
+      <h2>상품 등록</h2>
+
+      <div class="hint">
+        처음 보는 바코드입니다.<br>
+        상품명을 입력하면 다음부터는 카메라로 스캔할 때 자동으로 담깁니다.
+      </div>
+
+      <div class="form-row">
+        <label>바코드 번호</label>
+        <input id="registerBarcode" type="text" readonly />
+      </div>
+
+      <div class="form-row">
+        <label>상품명</label>
+        <input id="registerName" type="text" placeholder="예: 초코우유" />
+      </div>
+
+      <div class="form-row">
+        <label>가격</label>
+        <input id="registerPrice" type="number" placeholder="예: 1500" />
+      </div>
+
+      <div class="form-row">
+        <label>이모지</label>
+        <input id="registerEmoji" type="text" placeholder="예: 🥛" maxlength="4" />
+      </div>
+
+      <div class="modal-buttons">
+        <button class="modal-btn save-btn" onclick="saveScannedProduct()">등록하고 담기</button>
+        <button class="modal-btn cancel-btn" onclick="closeRegisterModal()">취소</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let products = [
+      { id: 1, name: "사과", price: 1000, emoji: "🍎", barcode: "8801000000011" },
+      { id: 2, name: "바나나", price: 1200, emoji: "🍌", barcode: "8801000000028" },
+      { id: 3, name: "우유", price: 2500, emoji: "🥛", barcode: "8801000000035" },
+      { id: 4, name: "빵", price: 1800, emoji: "🍞", barcode: "8801000000042" },
+      { id: 5, name: "과자", price: 1500, emoji: "🍪", barcode: "8801000000059" },
+      { id: 6, name: "주스", price: 2000, emoji: "🧃", barcode: "8801000000066" },
+      { id: 7, name: "라면", price: 1300, emoji: "🍜", barcode: "8801000000073" },
+      { id: 8, name: "아이스크림", price: 1700, emoji: "🍦", barcode: "8801000000080" },
+      { id: 9, name: "김밥", price: 3500, emoji: "🍙", barcode: "8801000000097" }
+    ];
+
+    let cart = {};
+    let voiceOn = true;
+    let isPaying = false;
+    let lastReceipt = null;
+
+    let html5QrCode = null;
+    let isScanning = false;
+    let lastScannedCode = "";
+    let lastScannedTime = 0;
+
+    const productsEl = document.getElementById("products");
+    const cartListEl = document.getElementById("cartList");
+    const totalPriceEl = document.getElementById("totalPrice");
+    const voiceStatusEl = document.getElementById("voiceStatus");
+    const scanStatusEl = document.getElementById("scanStatus");
+
+    const paymentModal = document.getElementById("paymentModal");
+    const paymentTitle = document.getElementById("paymentTitle");
+    const paymentText = document.getElementById("paymentText");
+    const countdownEl = document.getElementById("countdown");
+
+    const receiptModal = document.getElementById("receiptModal");
+    const receiptInfo = document.getElementById("receiptInfo");
+    const receiptItems = document.getElementById("receiptItems");
+    const receiptTotal = document.getElementById("receiptTotal");
+    const receiptMessage = document.getElementById("receiptMessage");
+
+    const registerModal = document.getElementById("registerModal");
+    const registerBarcode = document.getElementById("registerBarcode");
+    const registerName = document.getElementById("registerName");
+    const registerPrice = document.getElementById("registerPrice");
+    const registerEmoji = document.getElementById("registerEmoji");
+
+    function loadProducts() {
+      const saved = localStorage.getItem("cameraPosProducts");
+
+      if (saved) {
+        products = JSON.parse(saved);
+      }
+    }
+
+    function saveProducts() {
+      localStorage.setItem("cameraPosProducts", JSON.stringify(products));
+    }
+
+    function formatPrice(price) {
+      return Number(price).toLocaleString("ko-KR") + "원";
+    }
+
+    function speak(text) {
+      if (!voiceOn) return;
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "ko-KR";
+      utterance.rate = 1;
+      utterance.pitch = 1.05;
+      utterance.volume = 1;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function testVoice() {
+      speak("음성 안내가 정상적으로 작동합니다.");
+    }
+
+    function renderProducts() {
+      productsEl.innerHTML = "";
+
+      products.forEach(product => {
+        const button = document.createElement("button");
+        button.className = "product";
+
+        button.innerHTML = `
+          <button class="delete-product" onclick="event.stopPropagation(); deleteProduct(${product.id})">삭제</button>
+          <span class="emoji">${product.emoji}</span>
+          <span class="name">${product.name}</span>
+          <span class="price">${formatPrice(product.price)}</span>
+          <span class="barcode">바코드: ${product.barcode}</span>
+        `;
+
+        button.onclick = () => addToCart(product.id);
+        productsEl.appendChild(button);
+      });
+    }
+
+    function deleteProduct(productId) {
+      const product = products.find(item => item.id === productId);
+      if (!product) return;
+
+      if (!confirm(`${product.name} 상품을 삭제할까요?`)) return;
+
+      products = products.filter(item => item.id !== productId);
+      saveProducts();
+      renderProducts();
+
+      speak(`${product.name} 상품을 삭제했습니다.`);
+    }
+
+    async function startCameraScan() {
+      if (isScanning) {
+        scanStatusEl.innerHTML = "이미 카메라 스캔 중입니다.";
+        return;
+      }
+
+      if (typeof Html5Qrcode === "undefined") {
+        alert("바코드 스캔 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+        return;
+      }
+
+      html5QrCode = new Html5Qrcode("reader");
+
+      const config = {
+        fps: 10,
+        qrbox: {
+          width: 280,
+          height: 180
+        },
+        rememberLastUsedCamera: true,
+        formatsToSupport: [
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8,
+          Html5QrcodeSupportedFormats.UPC_A,
+          Html5QrcodeSupportedFormats.UPC_E,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39
+        ]
+      };
+
+      try {
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          function(decodedText) {
+            onBarcodeDetected(decodedText);
+          },
+          function() {
+            // 인식 실패 프레임은 계속 발생하므로 화면에 표시하지 않습니다.
+          }
+        );
+
+        isScanning = true;
+        scanStatusEl.innerHTML = "카메라 스캔 중입니다. 바코드를 화면 중앙에 비춰주세요.";
+        speak("카메라 스캔을 시작합니다.");
+      } catch (error) {
+        scanStatusEl.innerHTML = `
+          카메라를 시작할 수 없습니다.<br>
+          브라우저의 카메라 권한을 허용했는지 확인해 주세요.<br>
+          가능하면 크롬에서 localhost 또는 https로 실행해 주세요.
+        `;
+        speak("카메라를 시작할 수 없습니다.");
+        console.error(error);
+      }
+    }
+
+    async function stopCameraScan() {
+      if (!html5QrCode || !isScanning) {
+        scanStatusEl.innerHTML = "현재 실행 중인 카메라 스캔이 없습니다.";
+        return;
+      }
+
+      try {
+        await html5QrCode.stop();
+        await html5QrCode.clear();
+
+        html5QrCode = null;
+        isScanning = false;
+
+        scanStatusEl.innerHTML = "카메라 스캔을 중지했습니다.";
+        speak("카메라 스캔을 중지했습니다.");
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function onBarcodeDetected(decodedText) {
+      const code = String(decodedText).trim();
+      const now = Date.now();
+
+      if (code === lastScannedCode && now - lastScannedTime < 1800) {
+        return;
+      }
+
+      lastScannedCode = code;
+      lastScannedTime = now;
+
+      scanStatusEl.innerHTML = `인식된 바코드: <b>${code}</b>`;
+      handleScannedBarcode(code);
+    }
+
+    function handleScannedBarcode(code) {
+      if (isPaying) return;
+
+      const product = products.find(item => String(item.barcode) === String(code));
+
+      if (product) {
+        addToCart(product.id);
+        speak(`${product.name} 상품을 스캔했습니다.`);
+      } else {
+        openRegisterModal(code);
+      }
+    }
+
+    function openRegisterModal(code) {
+      registerBarcode.value = code;
+      registerName.value = "";
+      registerPrice.value = "";
+      registerEmoji.value = "🛒";
+
+      registerModal.classList.add("show");
+      speak("등록되지 않은 상품입니다. 상품을 등록해 주세요.");
+
+      setTimeout(() => {
+        registerName.focus();
+      }, 200);
+    }
+
+    function closeRegisterModal() {
+      registerModal.classList.remove("show");
+    }
+
+    function saveScannedProduct() {
+      const barcode = registerBarcode.value.trim();
+      const name = registerName.value.trim();
+      const price = Number(registerPrice.value);
+      const emoji = registerEmoji.value.trim() || "🛒";
+
+      if (!barcode) {
+        alert("바코드 번호가 없습니다.");
+        return;
+      }
+
+      if (!name) {
+        alert("상품명을 입력해 주세요.");
+        registerName.focus();
+        return;
+      }
+
+      if (!price || price <= 0) {
+        alert("가격을 올바르게 입력해 주세요.");
+        registerPrice.focus();
+        return;
+      }
+
+      const newProduct = {
+        id: Date.now(),
+        name: name,
+        price: price,
+        emoji: emoji,
+        barcode: barcode
+      };
+
+      products.push(newProduct);
+      saveProducts();
+      renderProducts();
+
+      closeRegisterModal();
+
+      addToCart(newProduct.id);
+      speak(`${name} 상품을 등록하고 장바구니에 담았습니다.`);
+    }
+
+    function addToCart(productId, count = 1) {
+      if (isPaying) return;
+
+      const product = products.find(item => item.id === productId);
+      if (!product) return;
+
+      if (!cart[productId]) {
+        cart[productId] = {
+          ...product,
+          qty: 0
+        };
+      }
+
+      cart[productId].qty += count;
+
+      renderCart();
+    }
+
+    function decreaseQty(productId) {
+      if (isPaying) return;
+      if (!cart[productId]) return;
+
+      cart[productId].qty--;
+
+      if (cart[productId].qty <= 0) {
+        delete cart[productId];
+      }
+
+      renderCart();
+    }
+
+    function increaseQty(productId) {
+      addToCart(productId, 1);
+    }
+
+    function removeItem(productId) {
+      if (isPaying) return;
+      if (!cart[productId]) return;
+
+      delete cart[productId];
+      renderCart();
+    }
+
+    function getTotal() {
+      return Object.values(cart).reduce((sum, item) => {
+        return sum + item.price * item.qty;
+      }, 0);
+    }
+
+    function renderCart() {
+      const items = Object.values(cart);
+
+      if (items.length === 0) {
+        cartListEl.innerHTML = `<div class="empty">상품을 스캔해 주세요</div>`;
+        totalPriceEl.textContent = "0원";
+        return;
+      }
+
+      cartListEl.innerHTML = "";
+
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "cart-item";
+
+        div.innerHTML = `
+          <div>
+            <div class="cart-name">${item.emoji} ${item.name}</div>
+            <div class="cart-detail">
+              ${formatPrice(item.price)} × ${item.qty}개 = ${formatPrice(item.price * item.qty)}
+            </div>
+          </div>
+
+          <div class="qty-buttons">
+            <button class="small-btn" onclick="decreaseQty(${item.id})">-</button>
+            <b>${item.qty}</b>
+            <button class="small-btn" onclick="increaseQty(${item.id})">+</button>
+            <button class="small-btn" onclick="removeItem(${item.id})">삭제</button>
+          </div>
+        `;
+
+        cartListEl.appendChild(div);
+      });
+
+      totalPriceEl.textContent = formatPrice(getTotal());
+    }
+
+    function clearCart() {
+      if (isPaying) return;
+
+      cart = {};
+      renderCart();
+      speak("장바구니를 비웠습니다.");
+    }
+
+    function checkout(method) {
+      if (isPaying) return;
+
+      const total = getTotal();
+
+      if (total === 0) {
+        speak("계산할 상품이 없습니다.");
+        alert("계산할 상품이 없습니다.");
+        return;
+      }
+
+      const receiptData = {
+        method: method,
+        total: total,
+        items: Object.values(cart).map(item => ({ ...item })),
+        date: new Date(),
+        number: "R" + Date.now().toString().slice(-6)
+      };
+
+      if (method === "카드") {
+        startCardPayment(receiptData);
+      } else {
+        completePayment(receiptData);
+      }
+    }
+
+    function startCardPayment(receiptData) {
+      isPaying = true;
+
+      paymentTitle.textContent = "카드를 넣어주세요";
+      paymentText.textContent = "결제 승인 중입니다.";
+      countdownEl.textContent = "3";
+      paymentModal.classList.add("show");
+
+      speak("카드를 넣어주세요. 결제 승인 중입니다.");
+
+      let count = 3;
+
+      const timer = setInterval(() => {
+        count--;
+        countdownEl.textContent = count;
+
+        if (count <= 0) {
+          clearInterval(timer);
+
+          paymentTitle.textContent = "결제 완료";
+          paymentText.textContent = "영수증을 확인해 주세요.";
+          countdownEl.textContent = "✓";
+
+          speak("결제가 완료되었습니다.");
+
+          setTimeout(() => {
+            paymentModal.classList.remove("show");
+            completePayment(receiptData);
+          }, 700);
+        }
+      }, 1000);
+    }
+
+    function completePayment(receiptData) {
+      lastReceipt = receiptData;
+
+      if (receiptData.method === "현금") {
+        speak(`총 금액은 ${formatPrice(receiptData.total)}입니다. 현금 결제가 완료되었습니다.`);
+      }
+
+      showReceipt(receiptData);
+
+      cart = {};
+      renderCart();
+      isPaying = false;
+    }
+
+    function showReceipt(receiptData) {
+      const dateText = receiptData.date.toLocaleString("ko-KR");
+
+      receiptInfo.innerHTML = `
+        놀이마트 POS<br>
+        영수증 번호: ${receiptData.number}<br>
+        결제수단: ${receiptData.method}<br>
+        ${dateText}
+      `;
+
+      receiptItems.innerHTML = "";
+
+      receiptData.items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "receipt-item";
+
+        div.innerHTML = `
+          <span>${item.emoji} ${item.name} × ${item.qty}</span>
+          <span>${formatPrice(item.price * item.qty)}</span>
+        `;
+
+        receiptItems.appendChild(div);
+      });
+
+      receiptTotal.textContent = formatPrice(receiptData.total);
+      receiptMessage.textContent = `${receiptData.method} 결제가 완료되었습니다. 감사합니다.`;
+
+      receiptModal.classList.add("show");
+    }
+
+    function closeReceipt() {
+      receiptModal.classList.remove("show");
+    }
+
+    function printReceipt() {
+      if (!lastReceipt) return;
+
+      const receiptContent = document.getElementById("receiptArea").innerHTML;
+
+      const printWindow = window.open("", "_blank");
+
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="ko">
+        <head>
+          <meta charset="UTF-8">
+          <title>영수증 인쇄</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              padding: 20px;
+            }
+
+            h2 {
+              text-align: center;
+            }
+
+            .sub {
+              text-align: center;
+              color: #555;
+              font-size: 13px;
+              margin-bottom: 18px;
+              line-height: 1.5;
+            }
+
+            .receipt-line {
+              border-top: 1px dashed #aaa;
+              margin: 14px 0;
+            }
+
+            .receipt-item {
+              display: flex;
+              justify-content: space-between;
+              font-size: 14px;
+              margin: 8px 0;
+            }
+
+            .receipt-total {
+              display: flex;
+              justify-content: space-between;
+              font-size: 22px;
+              font-weight: bold;
+            }
+
+            .receipt-buttons {
+              display: none;
+            }
+          </style>
+        </head>
+        <body>
+          ${receiptContent}
+        </body>
+        </html>
+      `);
+
+      printWindow.document.close();
+      printWindow.print();
+    }
+
+    loadProducts();
+    renderProducts();
+    renderCart();
+
+    window.onload = function() {
+      setTimeout(() => {
+        speak("카메라 바코드 계산대가 준비되었습니다. 카메라 스캔 시작 버튼을 눌러주세요.");
+      }, 700);
+    };
+  </script>
+</body>
+</html>
